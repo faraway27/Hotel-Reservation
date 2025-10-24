@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hotel Reservation App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+    }
+    .header {
+      background: #222;
+      color: #fff;
+      padding: 16px;
+      text-align: center;
+      letter-spacing: 3px;
+    }
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 40px;
+      background: #444;
+    }
+    .nav button {
+      padding: 8px 18px;
+      background: #4caf50;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      border-radius: 3px;
+      margin-left: 10px;
+    }
+    .container {
+      max-width: 450px;
+      margin: 40px auto;
+      background: #fff;
+      padding: 32px 28px;
+      box-shadow: 0 4px 25px #aaa;
+      border-radius: 8px;
+    }
+    .tab-header {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+    .tab-header button {
+      background: #eee;
+      color: #222;
+      padding: 9px 25px;
+      border: none;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+      font-size: 17px;
+    }
+    .tab-header button.active {
+      border-bottom: 3px solid #4caf50;
+      background: #fff;
+      color: #4caf50;
+    }
+    input[type="text"], input[type="password"], input[type="date"], input[type="number"] {
+      width: 96%;
+      padding: 10px;
+      margin: 8px 0 16px 0;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 15px;
+    }
+    label {
+      font-weight: bold;
+      margin-top: 8px;
+      display: block;
+    }
+    .btn {
+      width: 100%;
+      padding: 12px 0;
+      background: #4caf50;
+      color: #fff;
+      border: none;
+      font-size: 17px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .btn:hover {
+      background: #388e3c;
+    }
+    .alert {
+      background: #ffdddd;
+      border-left: 4px solid #f44336;
+      margin-bottom: 16px;
+      padding: 8px;
+      color: #a94442;
+    }
+    .success {
+      background: #ddffdd;
+      border-left: 4px solid #4caf50;
+      margin-bottom: 16px;
+      padding: 8px;
+      color: #2e7d32;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      background: #fafafa;
+      margin-top: 10px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px;
+      border-bottom: 1px solid #ddd;
+    }
+    th {
+      background: #4caf50;
+      color: #fff;
+    }
+    .logout {
+      background: #e53935;
+    }
+    .logout:hover {
+      background: #b71c1c;
+    }
+    @media (max-width: 600px) {
+      .container {
+        padding: 16px 5px;
+      }
+      .nav {
+        padding: 10px 5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">HOTEL RESERVATION SYSTEM</div>
+  <div class="nav">
+    <span id="nav-user">Not logged in</span>
+    <div>
+      <button onclick="showLogin('user')">User Login</button>
+      <button onclick="showLogin('admin')">Admin Login</button>
+      <button id="logoutBtn" class="logout" style="display: none;">Logout</button>
+    </div>
+  </div>
+  <div id="main"></div>
+  <script>
+    // In-memory reservations
+    let reservations = [
+      // {id, name, room, guests, from, to}
+    ];
+    // Simple admin/user info
+    const adminCredentials = {username: 'admin', password: 'admin123'};
+    let loggedIn = null; // null, 'user', 'admin'
+    let loggedUserName = '';
+
+    function showLogin(type) {
+      loggedIn = null;
+      loggedUserName = '';
+      document.getElementById('logoutBtn').style.display = 'none';
+      document.getElementById('nav-user').textContent = 'Not logged in';
+      let formHtml = `
+        <div class="container">
+          <h2>${type === 'admin' ? 'Admin Login' : 'User Login'}</h2>
+          <div id="login-alert"></div>
+          <label>Username</label>
+          <input type="text" id="login-user" placeholder="Enter username">
+          <label>Password</label>
+          <input type="password" id="login-pwd" placeholder="Enter password">
+          <button onclick="login('${type}')" class="btn">Login</button>
+        </div>`;
+      document.getElementById('main').innerHTML = formHtml;
+    }
+
+    function login(type) {
+      let u = document.getElementById('login-user').value;
+      let p = document.getElementById('login-pwd').value;
+      if(type === 'admin') {
+        if(u === adminCredentials.username && p === adminCredentials.password) {
+          loggedIn = 'admin';
+          loggedUserName = 'Admin';
+          afterLogin();
+        } else {
+          showAlert('login-alert', 'Invalid admin credentials!');
+        }
+      } else {
+        if(u.trim().length >= 3 && p.length > 0) {
+          loggedIn = 'user';
+          loggedUserName = u.trim();
+          afterLogin();
+        } else {
+          showAlert('login-alert', 'Invalid username or password!');
+        }
+      }
+    }
+
+    function afterLogin() {
+      document.getElementById('logoutBtn').style.display = '';
+      document.getElementById('nav-user').textContent = `${loggedIn === 'admin' ? 'Admin' : loggedUserName}`;
+      if(loggedIn === 'admin') showAdminPanel();
+      else showUserPanel();
+    }
+
+    function showAlert(id, msg) {
+      document.getElementById(id).innerHTML = `<div class="alert">${msg}</div>`;
+    }
+
+    function showSuccess(id, msg) {
+      document.getElementById(id).innerHTML = `<div class="success">${msg}</div>`;
+    }
+
+    function showUserPanel() {
+      document.getElementById('main').innerHTML = `
+      <div class="container">
+        <h2>Book A Room</h2>
+        <div id="book-alert"></div>
+        <label>Name</label>
+        <input type="text" id="book-name" value="${loggedUserName}" readonly>
+        <label>Room Number</label>
+        <input type="text" id="book-room" placeholder="e.g., 202">
+        <label>Number of Guests</label>
+        <input type="number" id="book-guests" min="1" max="6" value="1">
+        <label>From</label>
+        <input type="date" id="book-from">
+        <label>To</label>
+        <input type="date" id="book-to">
+        <button class="btn" onclick="doReservation()">Reserve</button>
+        <hr>
+        <h3>Your Reservations</h3>
+        <div id="my-reservations"></div>
+      </div>`;
+      showUserReservations();
+    }
+
+    function showUserReservations() {
+      let res = reservations.filter(r => r.name === loggedUserName);
+      let html = "";
+      if(res.length == 0) html = "<em>No reservations found.</em>";
+      else {
+        html = `<table>
+          <tr><th>ID</th><th>Room</th><th>Guests</th><th>From</th><th>To</th><th>Cancel</th></tr>`;
+        for(let r of res) {
+          html += `
+            <tr>
+              <td>${r.id}</td>
+              <td>${r.room}</td>
+              <td>${r.guests}</td>
+              <td>${r.from}</td>
+              <td>${r.to}</td>
+              <td><button onclick="cancelReservation(${r.id})">Cancel</button></td>
+            </tr>`;
+        }
+        html += `</table>`;
+      }
+      document.getElementById('my-reservations').innerHTML = html;
+    }
+
+    function doReservation() {
+      let name = loggedUserName;
+      let room = document.getElementById('book-room').value.trim();
+      let guests = parseInt(document.getElementById('book-guests').value);
+      let from = document.getElementById('book-from').value;
+      let to = document.getElementById('book-to').value;
+      if(!room || !from || !to || guests<1) {
+        showAlert('book-alert', 'Please fill all the fields correctly.');
+        return;
+      }
+      // Check date logic
+      if(new Date(from) > new Date(to)) {
+        showAlert('book-alert', 'From date can not be after To date.');
+        return;
+      }
+      // Check conflict
+      let conflict = reservations.some(r => r.room === room &&
+        !(new Date(to) < new Date(r.from) || new Date(from) > new Date(r.to))
+      );
+      if(conflict) {
+        showAlert('book-alert', 'Room not available for these dates.');
+        return;
+      }
+      let rid = Math.floor(Math.random()*100000);
+      reservations.push({id: rid, name, room, guests, from, to});
+      showSuccess('book-alert', 'Room reserved successfully!');
+      showUserReservations();
+    }
+
+    function cancelReservation(id) {
+      reservations = reservations.filter(r => r.id !== id);
+      showUserReservations();
+      showAdminReservations();
+    }
+
+    function showAdminPanel() {
+      document.getElementById('main').innerHTML = `
+      <div class="container">
+        <h2>Admin Panel - Reservations</h2>
+        <div id="admin-reservations"></div>
+      </div>`;
+      showAdminReservations();
+    }
+
+    function showAdminReservations() {
+      if(loggedIn !== 'admin') return;
+      let html = "";
+      if(reservations.length === 0) html = "<em>No reservations yet.</em>";
+      else {
+        html = `<table>
+          <tr><th>ID</th><th>Name</th><th>Room</th><th>Guests</th><th>From</th><th>To</th><th>Cancel</th></tr>`;
+        for(let r of reservations) {
+          html += `
+            <tr>
+             <td>${r.id}</td>
+             <td>${r.name}</td>
+             <td>${r.room}</td>
+             <td>${r.guests}</td>
+             <td>${r.from}</td>
+             <td>${r.to}</td>
+             <td><button onclick="cancelReservation(${r.id})">Cancel</button></td>
+            </tr>`;
+        }
+        html += `</table>`;
+      }
+      document.getElementById('admin-reservations').innerHTML = html;
+    }
+
+    document.getElementById('logoutBtn').onclick = function(){
+      loggedIn = null;
+      loggedUserName = '';
+      document.getElementById('logoutBtn').style.display = 'none';
+      document.getElementById('nav-user').textContent = 'Not logged in';
+      document.getElementById('main').innerHTML = '';
+    };
+
+    // Auto-show login on page load
+    showLogin('user');
+  </script>
+</body>
+</html>
